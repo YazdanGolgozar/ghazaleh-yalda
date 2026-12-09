@@ -29,6 +29,7 @@
     .map-action{margin-top:16px;min-width:220px;text-decoration:none}
     .cover h1{flex-direction:column;align-items:flex-start;gap:0;margin-block:22px 12px}.title-prefix{font-size:36px;line-height:1.4}.title-name,.letter-content h2 .name{display:inline-flex;align-items:baseline;justify-content:center;gap:.18em;letter-spacing:-1px;white-space:nowrap}.title-name{font-size:clamp(44px,5.2vw,78px);line-height:1.75}.name-person{white-space:nowrap}.name-join{font-size:.52em;letter-spacing:0}.letter-content h2 .name{font-size:clamp(44px,5.8vw,72px);line-height:1.75}
     @media(max-width:760px){.cover h1{align-items:center;margin-block:12px 8px;gap:0}.title-prefix{font-size:30px}.title-name{font-size:clamp(34px,10.6vw,64px)}.letter-content h2 .name{font-size:clamp(30px,10.2vw,60px)}.brand{font-size:12px}.header-note{font-size:15px}}
+    .music-control{position:fixed;bottom:28px;left:30px;z-index:10;display:flex;align-items:center;gap:11px;padding:10px 16px 10px 10px;border:1px solid #d6bd8b77;border-radius:50px;background:#401525ed;color:var(--cream);box-shadow:0 6px 25px #17030e44;text-align:right;backdrop-filter:blur(12px);max-width:calc(100vw - 48px)}.music-disc{width:37px;height:37px;flex-shrink:0;border:1px solid #d6bd8b88;border-radius:50%;display:grid;place-items:center;color:var(--gold)}.music-disc svg{width:18px;height:18px}.music-pause{display:none}.music-control[aria-pressed=true] .music-play{display:none}.music-control[aria-pressed=true] .music-pause{display:block}.music-title{display:block;font:400 19px/1.5 var(--display);color:var(--gold)}.music-state{display:block;font-size:10px;line-height:1.6;color:#e5cda9c9}.cover{padding-bottom:100px}.invitation{margin-bottom:110px}.toast{bottom:105px}@media(max-width:760px){.music-control{bottom:20px;left:21px;padding:8px 13px 8px 8px;gap:9px}.music-title{font-size:17px}.music-disc{width:33px;height:33px}.cover{padding-bottom:95px}}
   </style>
 </head>
 <body>
@@ -99,6 +100,11 @@
     <footer class="page-foot">به امید دیدارتان در شبی پر از مهر و لبخند</footer>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <audio id="yaldaMusic" src="https://dls.musics-fa.com/tagdl/downloads/Ali%20Molaei%20-%20Shabe%20Toolani%20(128).mp3" preload="none" loop></audio>
+  <button class="music-control" id="musicToggle" type="button" aria-label="پخش آهنگ آخ تو شب یلدای منی" aria-pressed="false" hidden>
+    <span><span class="music-title">آخ تو شب یلدای منی</span><span class="music-state" id="musicState">علی مولایی · پخش آهنگ</span></span>
+    <span class="music-disc" aria-hidden="true"><svg class="music-play" viewBox="0 0 24 24" fill="currentColor"><path d="m8 4 12 8-12 8Z"/></svg><svg class="music-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></span>
+  </button>
   <script>
     const cover=document.getElementById('cover');
     const invitation=document.getElementById('invitation');
@@ -109,9 +115,34 @@
     const locationUrl='https://neshan.org/maps/places/sbv_CXGxFl-W#c35.733-51.170-15z-0p';
     const invitationText='شما به دورهمی یلدای غزاله و امیر عباس دعوتید 🌙\nپنجشنبه ۲۶، ساعت ۷ بعدازظهر\n'+address+'\nلوکیشن: '+locationUrl+'\nبه بلندای یلدا، کنار هم باشیم.';
     let opening=false;
+    const music=document.getElementById('yaldaMusic');
+    const musicToggle=document.getElementById('musicToggle');
+    const musicState=document.getElementById('musicState');
+    let musicTouched=false;
+    let musicLoading=false;
+    music.volume=.45;
+    musicToggle.hidden=false;
+    function updateMusic(){
+      const playing=!music.paused;
+      musicToggle.setAttribute('aria-pressed',String(playing));
+      musicToggle.setAttribute('aria-label',(playing?'توقف':'پخش')+' آهنگ آخ تو شب یلدای منی');
+      musicState.textContent='علی مولایی · '+(playing?'در حال پخش':musicLoading?'در حال بارگذاری…':'پخش آهنگ');
+    }
+    async function playMusic(reportError=false){
+      musicLoading=true;updateMusic();
+      try{await music.play();}catch{if(reportError)toast('پخش آهنگ ممکن نشد؛ دوباره امتحان کنید');}
+      finally{musicLoading=false;updateMusic();}
+    }
+    music.addEventListener('playing',updateMusic);
+    music.addEventListener('pause',updateMusic);
+    musicToggle.addEventListener('click',()=>{
+      musicTouched=true;
+      if(music.paused){if(!musicLoading)void playMusic(true);}else{music.pause();}
+    });
     invitation.hidden=true;cover.hidden=false;
     function openInvitation(){
       if(opening)return;
+      if(!musicTouched&&music.paused)void playMusic();
       opening=true;openButtons.forEach(button=>button.disabled=true);
       document.body.classList.add('opening');
       const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:850;
